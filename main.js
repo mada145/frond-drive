@@ -20,16 +20,18 @@ const AR = {
   badge: 'نموذج تصوري',
   note: 'ليست قائمة عقارية من نخيل',
   disc: 'نموذج تصوري مبني على معلومات منشورة. لا صلة له بشركة نخيل أو دبي القابضة، ولم تُستخدم أي صور أو تصاميم أو علامات تابعة لنخيل.',
-  keys: '1 جوي · 2 الشارع · 3 القطعة · D نهار/غروب · W/S السرعة · اسحب للنظر',
+  keys: '١ جوي · ٢ الشارع · ٣ القطعة · D نهار/غروب · W/S السرعة · اسحب للنظر',
   frond: 'فرع',
   plot: 'قطعة',
   yourPlot: 'قطعتك · فرع',
-  illusBeach: 'قطعة توضيحية · مجموعة الشاطئ · 5 غرف نوم · نحو 7,500 قدم مربع',
-  illusCoral: 'قطعة توضيحية · مجموعة المرجان · 6 غرف نوم · نحو 11,500 قدم مربع',
+  illusBeach: 'قطعة توضيحية · مجموعة الشاطئ · ٥ غرف نوم · نحو ٧٬٥٠٠ قدم مربع',
+  illusCoral: 'قطعة توضيحية · مجموعة المرجان · ٦ غرف نوم · نحو ١١٬٥٠٠ قدم مربع',
   docTitle: 'فروند درايف — تصوّر مستقل، بالم جبل علي'
 };
+const arNum = (v) => String(v).replace(/[0-9]/g, (d) => '٠١٢٣٤٥٦٧٨٩'[+d]).replace(/,/g, '٬');
+const AR_DIGITS = q.get('ardigits') !== '0';
 const LBL = {
-  label: (f, p) => LANG === 'ar' ? `${AR.frond} ${f} \u00b7 ${AR.plot} ${p}` : `Frond ${f} \u00b7 Plot ${p}`,
+  label: (f, p) => LANG === 'ar' ? `${AR.frond} ${f} \u00b7 ${AR.plot} ${AR_DIGITS ? arNum(p) : p}` : `Frond ${f} \u00b7 Plot ${p}`,
   your: (f) => LANG === 'ar' ? `${AR.yourPlot} ${f}` : `Your plot \u00b7 Frond ${f}`,
   illus: (beach) => LANG === 'ar'
     ? (beach ? AR.illusCoral : AR.illusBeach)
@@ -224,6 +226,7 @@ water.rotation.x = -Math.PI / 2;
 water.position.y = 0;
 water.receiveShadow = false;
 scene.add(water);
+if (q.get('nowater') === '1') water.visible = false;
 
 /* -------------------------------------------------------------- layout data */
 const TRUNK_Z0 = 200, TRUNK_Z1 = -1180;
@@ -292,7 +295,7 @@ function underwaterShelf(poly, topY, bottomY) {
   g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
   g.computeVertexNormals();
   const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
-    color: 0xa89a7e, roughness: 1.0, metalness: 0.0, side: THREE.DoubleSide,
+    color: q.get('shelf') ? parseInt(q.get('shelf'), 16) : 0xa89a7e, roughness: 1.0, metalness: 0.0, side: THREE.DoubleSide,
   }));
   mesh.receiveShadow = true;
   return mesh;
@@ -310,7 +313,7 @@ function landMesh(pts, widths, height, color, bevel = 3.2) {
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.93, metalness: 0.0, envMapIntensity: 0.35 });
   const m = new THREE.Mesh(geo, mat);
   m.castShadow = true; m.receiveShadow = true;
-  m.add(underwaterShelf(poly, height - 1.2, -26));
+  if (q.get('noshelf') !== '1') m.add(underwaterShelf(poly, height - 1.2, -26));
   return m;
 }
 
