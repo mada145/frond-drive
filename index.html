@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Frond Drive — independent concept, Palm Jebel Ali</title>
+<style>
+  :root{
+    --ivory:#f6f1e7;
+    --ink:#0d1a1f;
+    --gold:#d8b073;
+    --line:rgba(246,241,231,0.22);
+  }
+  *{box-sizing:border-box}
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b1418;color:var(--ivory);
+    font-family:"Helvetica Neue",Helvetica,Arial,sans-serif;-webkit-font-smoothing:antialiased}
+  canvas{display:block}
+  #hud{position:fixed;inset:0;pointer-events:none;display:flex;flex-direction:column;justify-content:space-between;padding:34px 40px 30px;
+    background:radial-gradient(125% 95% at 50% 42%, rgba(0,0,0,0) 46%, rgba(4,12,16,.38) 100%)}
+  #top{display:flex;justify-content:space-between;align-items:flex-start;gap:20px}
+  #brand{padding:9px 16px 11px;background:rgba(6,14,18,.36);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border-radius:3px}
+  #brand .kicker{font-size:10px;letter-spacing:.28em;text-transform:uppercase;color:var(--gold);margin-bottom:8px}
+  #brand h1{font-family:Georgia,"Times New Roman",serif;font-weight:400;font-size:34px;letter-spacing:.01em;margin:0;line-height:1}
+  #brand .sub{font-size:12.5px;letter-spacing:.06em;color:rgba(246,241,231,.72);margin-top:9px}
+  #badge{border:1px solid var(--line);border-radius:2px;padding:7px 11px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(246,241,231,.8);backdrop-filter:blur(6px);background:rgba(9,20,25,.35)}
+  #bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
+  #plot{border-left:2px solid var(--gold);max-width:404px;padding:10px 16px 10px 14px;background:rgba(6,14,18,.38);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border-radius:3px;transition:opacity .9s ease, transform .9s ease}
+  #plot.personal{border-left-color:#f0d29a}
+  #plot.personal .ptitle{letter-spacing:.01em}
+  #plot .ptitle{font-family:Georgia,serif;font-size:20px;line-height:1.15}
+  #plot .pmeta{font-size:12px;color:rgba(246,241,231,.75);margin-top:5px;letter-spacing:.03em}
+  #plot .pnote{font-size:10px;color:rgba(246,241,231,.45);margin-top:7px;letter-spacing:.08em;text-transform:uppercase}
+  #foot{text-align:right;max-width:430px;padding:10px 14px;background:rgba(6,14,18,.34);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border-radius:3px}
+  #foot .disc{font-size:10.5px;line-height:1.5;color:rgba(246,241,231,.6);letter-spacing:.02em}
+  #foot .keys{font-size:10px;letter-spacing:.16em;text-transform:uppercase;color:rgba(246,241,231,.4);margin-top:9px}
+  #loading{position:fixed;inset:0;display:grid;place-items:center;background:#0b1418;z-index:9;transition:opacity .5s ease}
+  #loading span{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:rgba(246,241,231,.6)}
+  #loading.gone{opacity:0;pointer-events:none}
+  @media (max-width:760px){
+    #hud{padding:16px 14px 18px}
+    #brand h1{font-size:22px}
+    #brand .sub{font-size:10.5px;margin-top:6px}
+    #brand .kicker{font-size:9px;margin-bottom:6px}
+    #badge{display:none}
+    #bottom{flex-direction:column;align-items:stretch;gap:10px}
+    #plot{border-left-width:2px;padding:10px 12px;background:rgba(6,14,18,.42);backdrop-filter:blur(7px);border-radius:3px;max-width:none}
+    #plot .ptitle{font-size:15px}
+    #plot .pmeta{font-size:10.5px;margin-top:4px}
+    #plot .pnote{font-size:8.5px;margin-top:5px}
+    #foot{text-align:left;max-width:none}
+    #foot .disc{font-size:8.5px;line-height:1.45;color:rgba(246,241,231,.5)}
+    #foot .keys{display:none}
+  }
+</style>
+<script type="importmap">
+{"imports":{"three":"https://unpkg.com/three@0.169.0/build/three.module.js","three/addons/":"https://unpkg.com/three@0.169.0/examples/jsm/"}}
+</script>
+</head>
+<body>
+<div id="loading"><span>Building the island</span></div>
+<div id="hud">
+  <div id="top">
+    <div id="brand">
+      <div class="kicker">Independent concept</div>
+      <h1>Frond Drive</h1>
+      <div class="sub">Palm Jebel Ali &middot; street-level sales experience</div>
+    </div>
+    <div id="badge">Concept prototype</div>
+  </div>
+  <div id="bottom">
+    <div id="plot">
+      <div class="ptitle">Frond C &middot; Plot 114</div>
+      <div class="pmeta">Illustrative plot &middot; Beach Collection &middot; 5 bedrooms &middot; ~7,500 sq ft</div>
+      <div class="pnote">Not a Nakheel listing</div>
+    </div>
+    <div id="foot">
+      <div class="disc">Concept prototype built from public information. Not affiliated with Nakheel or Dubai Holding. No Nakheel imagery, renders or marks used.</div>
+      <div class="keys">1 aerial &middot; 2 street &middot; 3 plot &middot; D day/dusk &middot; W/S speed &middot; drag to look</div>
+    </div>
+  </div>
+</div>
+<script type="module" src="./main.js"></script>
+</body>
+</html>
