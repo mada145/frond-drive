@@ -48,9 +48,16 @@
   #loading{position:fixed;inset:0;display:grid;place-items:center;background:#0b1418;z-index:9;transition:opacity .5s ease}
   #loading span{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:rgba(246,241,231,.6)}
   #loading.gone{opacity:0;pointer-events:none}
-  #foot .keys a{pointer-events:auto;color:rgba(246,241,231,.62);text-decoration:none;border-bottom:1px solid rgba(246,241,231,.26);padding-bottom:1px}
-  #foot .keys a:hover{color:var(--ivory)}
+  #foot .keys a{pointer-events:auto;color:rgba(246,241,231,.62);text-decoration:none;border-bottom:1px solid rgba(246,241,231,.26);padding-bottom:1px}  #foot .keys a:hover{color:var(--ivory)}
   [dir="rtl"] body{font-family:"Almarai","Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif}
+  #pick{position:fixed;top:26px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;z-index:3}
+  #pick .pk-label{font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:rgba(246,241,231,.5)}
+  #pick .pk-row{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:min(520px,72vw);pointer-events:auto}
+  #pick button{pointer-events:auto;font:inherit;font-size:11px;letter-spacing:.04em;color:rgba(246,241,231,.82);background:rgba(6,14,18,.4);border:1px solid rgba(246,241,231,.2);border-radius:2px;padding:5px 9px;cursor:pointer;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
+  #pick button:hover{border-color:rgba(246,241,231,.55);color:#fff}
+  #pick button.on{border-color:var(--gold);color:var(--gold)}
+  [dir="rtl"] #pick .pk-label{letter-spacing:0}
+  @media (max-width:760px){#pick{top:auto;bottom:auto;position:fixed;top:12px;max-width:92vw}#pick .pk-label{display:none}#pick button{font-size:10px;padding:4px 7px}}
   [dir="rtl"] #hud *, [dir="rtl"] #loading span{letter-spacing:0 !important;word-spacing:0 !important;text-transform:none !important;font-kerning:normal;font-variant-ligatures:common-ligatures}
   [dir="rtl"] #brand{padding:11px 18px 13px}
   [dir="rtl"] #brand .kicker{font-size:11px;font-weight:700;color:var(--gold)}
@@ -99,6 +106,7 @@
     </div>
     <div id="badge">Concept prototype</div>
   </div>
+  <div id="pick"><div class="pk-label">Choose a plot</div><div class="pk-row"></div></div>
   <div id="bottom">
     <div id="plot">
       <div class="ptitle">Frond C &middot; Plot 114</div>
