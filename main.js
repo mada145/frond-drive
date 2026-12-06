@@ -540,6 +540,15 @@ fronds.forEach((f) => {
   }
 });
 
+// keep trees and palms out of the villa footprints
+{
+  const clear = (list, r) => list.filter((p) => !villaXf.some((v) => (p.x - v.x) ** 2 + (p.z - v.z) ** 2 < r * r));
+  const keepP = clear(palmXf, 12.5);
+  palmXf.length = 0; palmXf.push(...keepP);
+  const keepT = clear(treeXf, 10);
+  treeXf.length = 0; treeXf.push(...keepT);
+}
+
 function instanced(geo, mat, list, y, { shadow = true } = {}) {
   const mesh = new THREE.InstancedMesh(geo, mat, list.length);
   const m = new THREE.Matrix4();
