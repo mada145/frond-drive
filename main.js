@@ -228,6 +228,9 @@ scene.add(sun, sun.target);
 
 const hemi = new THREE.HemisphereLight(pal.hemiSky, pal.hemiGround, pal.hemiIntensity);
 scene.add(hemi);
+// a small ambient floor so soffits and shaded faces keep some colour instead of crushing to black
+const bounce = new THREE.AmbientLight(0xdde6ee, 0.20);
+scene.add(bounce);
 
 scene.fog = new THREE.FogExp2(pal.fog, pal.fogDensity);
 
@@ -268,21 +271,36 @@ const water = new THREE.Mesh(
         float h0 = H(p);
         float hx = H(p + vec2(e, 0.0)) - H(p - vec2(e, 0.0));
         float hz = H(p + vec2(0.0, e)) - H(p - vec2(0.0, e));
-        vec3 n = normalize(vec3(-hx * 0.55 * far, 1.0, -hz * 0.55 * far));
+        vec3 nSwell = normalize(vec3(-hx * 0.55 * far, 1.0, -hz * 0.55 * far));
+        // fine wind chop. the old sea had only 300 m+ swells and flattened itself with
+        // distance, so the sun had nothing to break on and the glitter never formed.
+        float dist = length(cameraPosition.xz - p);
+        float lodA = exp(-dist * 0.00090);
+        float lodB = exp(-dist * 0.00050);
+        vec2 d1 = vec2(0.860, 0.510);
+        vec2 d2 = vec2(-0.419, 0.908);
+        vec2 d3 = vec2(0.638, -0.770);
+        vec2 d4 = vec2(0.971, 0.239);
+        float sl1 = 0.30 * lodA * 0.1848 * cos(dot(p, d1) * 0.1848 + uTime * 0.90);
+        float sl2 = 0.12 * lodA * 0.3696 * cos(dot(p, d2) * 0.3696 + uTime * 1.30);
+        float sl3 = 0.05 * lodA * 0.7392 * cos(dot(p, d3) * 0.7392 + uTime * 1.85);
+        float sl4 = 0.02 * lodB * 1.4960 * cos(dot(p, d4) * 1.4960 + uTime * 2.60);
+        vec2 slope = d1 * sl1 + d2 * sl2 + d3 * sl3 + d4 * sl4;
+        vec3 n = normalize(vec3(nSwell.x - slope.x, 1.0, nSwell.z - slope.y));
         vec3 V = normalize(cameraPosition - vWorld);
         float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0);
         vec3 base = mix(uDeep, uShallow, clamp(h0 * 0.5 + 0.5, 0.0, 1.0) * 0.65 + 0.16);
         float cl = 0.5 + 0.5 * sin(p.x * 0.0023 + sin(p.y * 0.0019) * 2.2) * sin(p.y * 0.0031 + 1.3);
         base = mix(base, uShallow * 1.18, cl * 0.38);
         vec3 col = mix(base, uSky, fres * 0.72);
-        vec3 Hv = normalize(normalize(uSunDir) + V);
-        float spec = pow(max(dot(n, Hv), 0.0), 240.0);
-        col += uSunColor * spec * 1.9;
-        vec3 n2 = normalize(vec3(-hx * 1.1 * (0.45 + 0.55 * far), 1.0, -hz * 1.1 * (0.45 + 0.55 * far)));
-        float path = pow(max(dot(n2, Hv), 0.0), 85.0);
-        col += uSunColor * path * 0.55;
-        float sparkle = pow(max(dot(n, Hv), 0.0), 900.0);
-        col += uSunColor * sparkle * 2.5;
+        vec3 L = normalize(uSunDir);
+        vec3 Hv = normalize(L + V);
+        float nh = max(dot(n, Hv), 0.0);
+        float sunUp = smoothstep(0.02, 0.30, L.y);
+        float glitter = pow(nh, 600.0) * 4.0;
+        float path = pow(nh, 60.0) * 0.55;
+        float sheen = pow(nh, 10.0) * 0.10;
+        col += uSunColor * (glitter + path + sheen) * sunUp;
         gl_FragColor = vec4(col, 1.0);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -546,7 +564,7 @@ function villaVariant(kind) {
     box(18.4, 1.6, 11.4, 0, 2.3, 3.0, glassC);
     for (let mx = -8; mx <= 8; mx += 2.0) box(0.18, 1.7, 11.6, mx, 2.3, 3.0, 0xefe8da);
     box(19.6, 0.4, 12.4, 0, 6.8, 3.0, 0xd8c9b1);        // canopy
-    box(4.2, 4.6, 0.4, 5.4, 2.3, 8.6, 0x6d4b33);        // door
+    box(4.2, 4.6, 0.4, 5.4, 2.3, 8.6, 0x8a6444);        // door
     box(13, 0.22, 3.6, -2, 5.4, 10.4, wood);            // pergola
     box(19, 1.1, 0.5, 0, 0.55, 11.8, 0xe8dcc6);         // garden wall
     box(2.6, 1.4, 2.0, -6, 8.9, 1.5, 0xd6cbb8);
@@ -561,12 +579,65 @@ function villaVariant(kind) {
     for (let i = 0; i < 6; i++) box(13.6, 0.2, 0.3, 0, 6.8, -2.0 + i * 1.9, 0xb9a487);
     box(19.4, 0.4, 16.4, 0, 6.85, 0, 0xd8c9b1);
     box(19, 1.1, 0.5, 0, 0.55, 10.2, 0xe8dcc6);
-    box(3.4, 4.3, 0.4, 0, 2.2, -2.4, 0x6d4b33);
+    box(3.4, 4.3, 0.4, 0, 2.2, -2.4, 0x8a6444);
   }
   return mergeGeometries(parts, false);
 }
 const villaGeoL = villaVariant('L');
 const villaGeoU = villaVariant('U');
+
+/* the hero villa, placed once at the arrival plot. Same palette, but with the depth the
+   instanced type cannot afford: a deep entry portal, window reveals, two shadow lines
+   from projecting slabs, a garden wall with a gate, and a forecourt off the road. */
+const heroGeo = (() => {
+  const parts = [];
+  const box = (w, h, d, x, y, z, hex) => { const g = new THREE.BoxGeometry(w, h, d); g.translate(x, y, z); parts.push(paint(g, hex)); };
+  const wall = 0xf8f2e6, wall2 = 0xefe5d3, trim = 0xece3d2, slab = 0xdcd0ba, glassC = 0x5f8f9f,
+        wood = 0xc9b294, stone = 0xd6c9b2, paving = 0xdad0bb, timber = 0x8a6444;
+
+  // plinth and ground floor
+  box(19.8, 0.6, 15.8, 0, 0.30, 0, stone);
+  box(18.6, 3.9, 14.6, 0, 2.50, 0, wall);
+  // glazed sitting room, left of the entry: glass set back with fins standing proud of it
+  box(8.4, 2.3, 0.35, -4.6, 2.50, 7.22, glassC);
+  for (const fx of [-8.6, -6.4, -4.2, -2.0]) box(0.26, 2.5, 0.55, fx, 2.50, 7.45, trim);
+  // window right of the entry, with a reveal round it
+  box(3.6, 2.0, 0.35, 6.4, 2.70, 7.22, glassC);
+  box(4.0, 0.16, 0.5, 6.4, 3.78, 7.42, trim);
+  box(4.0, 0.16, 0.5, 6.4, 1.62, 7.42, trim);
+  box(0.18, 2.3, 0.5, 4.45, 2.70, 7.42, trim);
+  box(0.18, 2.3, 0.5, 8.35, 2.70, 7.42, trim);
+  // entry: two piers carrying a soffit, the door set deep behind them
+  box(0.9, 3.9, 1.6, -0.25, 2.50, 8.00, wall2);
+  box(0.9, 3.9, 1.6, 4.65, 2.50, 8.00, wall2);
+  box(5.8, 0.42, 1.8, 2.20, 4.62, 8.00, slab);
+  box(4.2, 3.7, 0.25, 2.20, 2.40, 7.20, 0x6a5a49);   // the shadow inside the portal
+  box(2.4, 3.3, 0.22, 2.20, 1.85, 7.34, timber);
+  box(0.12, 0.7, 0.12, 3.05, 2.05, 7.48, 0xb9975f);  // handle bar
+  box(5.6, 0.3, 1.9, 2.20, 0.15, 8.55, stone);
+  // the slab over the ground floor: the shadow line that stops it reading as a box
+  box(20.6, 0.5, 16.6, 0, 4.70, 0, slab);
+  // roof terrace behind it, with a glass balustrade
+  box(12.4, 0.12, 3.0, -1.6, 5.02, 3.6, paving);
+  box(12.0, 1.0, 0.09, -1.6, 5.52, 5.05, glassC);
+  // upper volume, set back on two sides so the silhouette steps
+  box(12.4, 3.3, 10.6, -1.6, 6.60, -1.4, wall2);
+  box(6.4, 1.2, 0.35, -1.6, 7.15, 3.94, glassC);
+  box(7.2, 0.16, 1.15, -1.6, 7.92, 4.30, wood);
+  box(7.2, 0.1, 0.95, -1.6, 7.52, 4.35, wood);
+  box(13.4, 0.4, 11.6, -1.6, 8.45, -1.4, slab);
+  const par = (w, d, x, z) => box(w, 0.7, d, x, 8.95, z, wall2);
+  par(13.4, 0.35, -1.6, 4.35); par(13.4, 0.35, -1.6, -7.15); par(0.35, 11.2, -8.05, -1.4); par(0.35, 11.2, 4.85, -1.4);
+  // garden wall, gate piers and a slatted gate
+  box(8.0, 1.3, 0.45, -6.2, 0.65, 11.4, trim);
+  box(8.0, 1.3, 0.45, 6.4, 0.65, 11.4, trim);
+  box(0.9, 1.75, 0.9, -1.65, 0.87, 11.4, wall2);
+  box(0.9, 1.75, 0.9, 2.45, 0.87, 11.4, wall2);
+  for (let i = 0; i < 7; i++) box(0.16, 1.45, 0.1, -0.95 + i * 0.47, 0.78, 11.4, wood);
+  // forecourt, drive, planting beds
+  box(9.4, 0.14, 5.4, 0.4, 0.07, 8.9, paving);
+  return mergeGeometries(parts, false);
+})();
 
 function makePalm(kind) {
   const parts = [];
@@ -575,11 +646,15 @@ function makePalm(kind) {
   trunkG.rotateZ(kind === 'tall' ? 0.06 : 0); parts.push(paint(trunkG, kind === 'short' ? 0x7a5c3d : 0x8b6b48));
   const n = kind === 'short' ? 16 : (kind === 'tall' ? 11 : 13);
   const greens = kind === 'short' ? [0x4d8a44, 0x5c9a4c, 0x447d3d] : [0x2a6132, 0x35743f, 0x3d7f47];
+  const crownG = new THREE.SphereGeometry(kind === 'short' ? 0.75 : 0.95, 7, 5); crownG.translate(0, H, 0);
+  parts.push(paint(crownG, 0x2f6b36));
   for (let i = 0; i < n; i++) {
     const len = (kind === 'short' ? 5.2 : kind === 'tall' ? 7.8 : 7.2) + ((i * 37) % 5) * 0.5;
-    const leaf = new THREE.ConeGeometry(kind === 'short' ? 1.5 : 1.6 + ((i * 13) % 3) * 0.25, len, 4);
+    const leaf = new THREE.ConeGeometry(kind === 'short' ? 1.2 : 1.25 + ((i * 13) % 3) * 0.2, len, 4);
     leaf.translate(0, len / 2, 0);
-    leaf.rotateZ(-Math.PI / 2 + (kind === 'short' ? 0.55 : kind === 'tall' ? 0.15 : 0.30) + ((i * 29) % 7) * 0.055);
+    // alternate fronds arch up and droop down, so the crown reads as a palm and not a star
+    const droop = (i % 3 === 0) ? -0.30 : (i % 3 === 1) ? 0.22 : 0.55;
+    leaf.rotateZ(-Math.PI / 2 + (kind === 'short' ? 0.5 : kind === 'tall' ? 0.12 : 0.26) + droop);
     leaf.rotateY((Math.PI * 2 * i) / n + ((i * 17) % 5) * 0.07);
     leaf.translate(0, H + 0.1, 0);
     parts.push(paint(leaf, greens[i % 3]));
@@ -653,8 +728,8 @@ fronds.forEach((f) => {
         const px = p.x + nx * off, pz = p.z + nz * off;
         const toRoad = new THREE.Vector3(-nx * sideSign, 0, -nz * sideSign);
         const yaw = Math.atan2(toRoad.x, toRoad.z);
-        villaXf.push({ x: px, z: pz, yaw, off: Math.abs(off), frond: f.name, plot: f.name ? `${f.name}-${100 + i * 2 + (sideSign > 0 ? 0 : 1)}` : null, beach: row.beach });
-        poolXf.push({ x: px + Math.sin(yaw) * 12.5, z: pz + Math.cos(yaw) * 12.5, yaw });
+        villaXf.push({ x: px, z: pz, yaw, u, off: Math.abs(off), frond: f.name, plot: f.name ? `${f.name}-${100 + i * 2 + (sideSign > 0 ? 0 : 1)}` : null, beach: row.beach });
+        poolXf.push({ x: px - Math.sin(yaw) * 13.0, z: pz - Math.cos(yaw) * 13.0, yaw });  // rear garden, sea side
         lawnXf.push({ x: px, z: pz, yaw, s: 1.55 });
       }
     });
@@ -673,6 +748,21 @@ fronds.forEach((f) => {
   }
 });
 
+// hero plot for the arrival: frond C, near the base, front turned toward the sun
+const HERO = (() => {
+  const sa = new THREE.Vector2(pal.sunPos.x, pal.sunPos.z).normalize();
+  let best = null, bs = -9;
+  for (const c of villaXf) {
+    if (c.frond !== 'C' || !c.plot) continue;
+    if (c.u < 0.26 || c.u > 0.42) continue;
+    const dot = Math.sin(c.yaw) * sa.x + Math.cos(c.yaw) * sa.y;   // 1 = facade square on to the sun
+    // a facade square on to the sun is flat lit; we want the sun raking across it
+    const score = -Math.abs(dot - 0.45) - Math.abs(c.u - 0.33) * 2.2;
+    if (score > bs) { bs = score; best = c; }
+  }
+  return best || villaXf.find((v) => v.plot === 'C-114');
+})();
+
 // keep trees and palms out of the villa footprints
 {
   const clear = (list, r) => list.filter((p) => !villaXf.some((v) => (p.x - v.x) ** 2 + (p.z - v.z) ** 2 < r * r));
@@ -680,8 +770,8 @@ fronds.forEach((f) => {
   palmXf.length = 0; palmXf.push(...keepP);
   const keepT = clear(treeXf, 10);
   treeXf.length = 0; treeXf.push(...keepT);
-  // arrival composition: no trunk across the approach to the hero villa (plot C-114)
-  const hv = villaXf.find(x => x.plot === 'C-114');
+  // arrival composition: no trunk across the approach to the hero villa
+  const hv = HERO;
   if (hv) {
     const dxh = Math.sin(hv.yaw), dzh = Math.cos(hv.yaw), sxh = dzh, szh = -dxh;
     const off = hv.off || 20;
@@ -734,6 +824,7 @@ function instanced(geo, mat, list, y, { shadow = true } = {}) {
 {
   const kinds = { box: [], L: [], U: [] };
   for (const v of villaXf) {
+    if (v === HERO) continue;
     const h = Math.abs(Math.sin(v.x * 0.37 + v.z * 0.11) * 43758.5453) % 1;
     (h < 0.55 ? kinds.box : kinds.L).push(v); // the open courtyard type read as a model with the lid off from low angles, so it is not in the mix
   }
@@ -753,6 +844,14 @@ function instanced(geo, mat, list, y, { shadow = true } = {}) {
   scene.add(instanced(villaGeo, villaMat, kinds.box, LAND_H - 0.25));
   scene.add(instanced(villaGeoL, villaMat, kinds.L, LAND_H - 0.25));
   scene.add(instanced(villaGeoU, villaMat, kinds.U, LAND_H - 0.25));
+  if (HERO) {
+    const hm = new THREE.Mesh(heroGeo, villaMat);
+    hm.position.set(HERO.x, LAND_H - 0.25, HERO.z);
+    hm.rotation.y = HERO.yaw;
+    hm.castShadow = true; hm.receiveShadow = true;
+    scene.add(hm);
+    // no framing palms on the hero: at the arrival distance they read as a dark mass over the roof
+  }
   const hv2 = villaXf.find(x => x.plot === 'C-114');
   if (hv2 && !kinds.box.includes(hv2)) console.warn('hero plot uses an alternate massing');
 }
@@ -959,8 +1058,8 @@ const frondLine = (() => {
 
 function buildFlight(villaSel) {
   // pick a plot near the frond base, where the spine road runs past the front doors
-  let v = villaSel || villaXf.find(x => x.plot === 'C-112') || villaXf[10];
-  if (!villaSel) {
+  let v = villaSel || HERO || villaXf[10];
+  if (!villaSel && !HERO) {
     let best = null, bestS = 1e9;
     for (const c of villaXf) {
       if (c.frond !== 'C') continue;
@@ -973,7 +1072,8 @@ function buildFlight(villaSel) {
   const dx = Math.sin(v.yaw), dz = Math.cos(v.yaw);      // from the villa toward the road
   const sx = dz, sz = -dx;                                // along the street
   const off = v.off || 20;
-  const door = new THREE.Vector3(v.x + dx * 2.0, LAND_H + 6.2, v.z + dz * 2.0);
+  // look at the entry portal, which is the subject of the arrival frame
+  const door = new THREE.Vector3(v.x + dx * 8.0 + sx * 2.2, LAND_H + (camera.aspect < 1 ? 2.5 : 4.4), v.z + dz * 8.0 + sz * 2.2);
   // descend along the same curve the street camera drives, which is where the asphalt is
   let uV = 0.7, bd = 1e9;
   for (let i = 0; i <= 800; i++) {
@@ -984,11 +1084,19 @@ function buildFlight(villaSel) {
   const CL = driveCurve.getLength();
   const back = (dist, y) => { const q = driveCurve.getPointAt(Math.max(0, uV - dist / CL)); return new THREE.Vector3(q.x, y, q.z); };
   const sV = uV * CL;
-  // final camera: on the asphalt, stepped toward the villa, looking back at the door
+  // final camera: across the street and down it, so the villa reads three-quarter.
+  // the distance is set by the aspect: a portrait phone has a narrow horizontal field,
+  // so the camera stands further back for the whole villa to fit the frame.
+  const asp = Math.max(0.40, window.innerWidth / Math.max(1, window.innerHeight));
+  const hHalf = Math.atan(Math.tan(camera.fov * Math.PI / 360) * asp);
+  const portrait = asp < 1;
+  const dFit = portrait ? 24 : Math.min(41, Math.max(31, 13.2 / Math.tan(hHalf)));
+  const outD = portrait ? 22 : Math.min(off + 7, dFit * (asp > 1.4 ? 0.70 : 0.62));
+  const alongD = Math.sqrt(Math.max(1, dFit * dFit - outD * outD));
   const finalCam = new THREE.Vector3(
-    v.x + dx * (off + 17) + sx * 15,
-    LAND_H + 3.4,
-    v.z + dz * (off + 17) + sz * 15
+    v.x + dx * outD + sx * alongD,
+    portrait ? LAND_H + 3.0 : LAND_H + Math.min(5.4, Math.max(3.4, dFit * 0.13)),
+    v.z + dz * outD + sz * alongD
   );
   // what the camera looks at while it is still out over the water
   const islandAim = new THREE.Vector3(0, LAND_H + 25, -900);
@@ -1161,35 +1269,77 @@ const interior = new THREE.Group();
   };
   const wood = addDetail(M(0xb08a62, 0.55), { scale: 2.2, tone: 0.2, bump: 0.3 });
   const plaster = addDetail(M(0xf1e9dc, 0.9), { scale: 1.0, tone: 0.08, bump: 0.4 });
-  const stone = addDetail(M(0xd9cfbf, 0.45), { scale: 1.6, tone: 0.1, bump: 0.2, joints: 1.2 });
+  const stone = addDetail(M(0xbfb19a, 0.30, 0.06), { scale: 1.6, tone: 0.14, bump: 0.2, joints: 1.2 });
   const fabric = M(0x8a9aa0, 0.95), fabric2 = M(0xc9a27a, 0.95), dark = M(0x2b2b2b, 0.5, 0.3), brass = M(0xc8a15e, 0.35, 0.85);
-  add(16, 0.2, 12, 0, -0.1, 0, stone);                       // floor
-  add(16, 0.2, 12, 0, 3.6, 0, plaster, false);               // ceiling
-  add(16, 3.6, 0.2, 0, 1.8, -6, plaster);                    // back wall
-  add(0.2, 3.6, 12, -8, 1.8, 0, plaster);                    // left wall
-  add(0.2, 3.6, 12, 8, 1.8, 0, plaster);                     // right wall, door to the rest of the house
-  add(16, 0.7, 0.2, 0, 3.25, 6, plaster);                    // header over the glass wall
-  for (let x = -8; x <= 8; x += 2) add(0.1, 2.9, 0.12, x, 1.45, 6, M(0x2e3438, 0.4, 0.5)); // mullions
-  add(5.4, 0.18, 3.2, -2.4, 0.09, 2.2, M(0xd6c7ad, 1));      // rug
-  add(4.2, 0.55, 1.4, -2.4, 0.4, 0.5, fabric);               // sofa seat
-  add(4.2, 0.7, 0.35, -2.4, 0.95, -0.05, fabric);            // sofa back
-  add(1.6, 0.35, 1.0, -4.9, 0.3, 1.2, fabric2);              // armchair
-  add(2.0, 0.35, 1.1, -2.4, 0.28, 2.3, wood);                // coffee table
-  add(3.6, 1.0, 1.2, 4.8, 0.5, -4.4, wood);                  // kitchen island
-  add(3.6, 0.08, 1.3, 4.8, 1.04, -4.4, M(0xf4f1ec, 0.25));   // stone top
-  for (const sx of [3.9, 4.8, 5.7]) { add(0.4, 0.9, 0.4, sx, 0.45, -3.4, dark); add(0.5, 0.06, 0.5, sx, 0.93, -3.4, brass); }
-  add(1.2, 3.4, 0.8, 7.3, 1.7, -2.4, wood);                  // tall units
-  const lamp = new THREE.PointLight(0xffc88a, 14, 14, 1.7); lamp.position.set(INT_O.x - 3.2, INT_O.y + 2.9, INT_O.z - 0.8); interior.add(lamp);
-  const fill = new THREE.PointLight(0xcfe3f2, 9, 16, 1.6); fill.position.set(INT_O.x - 1, INT_O.y + 2.2, INT_O.z + 5.2); interior.add(fill);
-  // the view through the glass wall: terrace, a strip of sea, sky
-  const view = new THREE.Mesh(new THREE.PlaneGeometry(60, 20), new THREE.MeshBasicMaterial({ map: (() => {
-    const c = document.createElement('canvas'); c.width = 8; c.height = 128; const g = c.getContext('2d');
-    const gr = g.createLinearGradient(0, 0, 0, 128);
-    gr.addColorStop(0, '#9fc3dc'); gr.addColorStop(0.45, '#e4eef2'); gr.addColorStop(0.5, '#2f8a9b'); gr.addColorStop(0.7, '#14586b'); gr.addColorStop(0.72, '#d8c9a6'); gr.addColorStop(1, '#cdbd98');
-    g.fillStyle = gr; g.fillRect(0, 0, 8, 128); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
+  const legMat = M(0x3a2e24, 0.5, 0.15);
+  const sheer = new THREE.MeshStandardMaterial({ color: 0xf7f3ea, roughness: 1, transparent: true, opacity: 0.32, side: THREE.DoubleSide });
+  const rail = new THREE.MeshStandardMaterial({ color: 0xcfe4ea, roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.2, side: THREE.DoubleSide });
+
+  /* room shell: 16 x 12, ceiling at 3.6, open to the terrace on +z */
+  add(16, 0.2, 12, 0, -0.1, 0, stone);
+  add(16, 0.2, 12, 0, 3.7, 0, plaster, false);
+  add(14.6, 0.14, 10.6, 0, 3.46, 0, plaster, false);          // dropped panel, leaves a cove round the edge
+  add(16, 3.6, 0.2, 0, 1.8, -6, plaster);
+  add(0.2, 3.6, 12, -8, 1.8, 0, plaster);
+  add(0.2, 3.6, 12, 8, 1.8, 0, plaster);
+  add(16, 0.7, 0.2, 0, 3.25, 6, plaster);
+  for (let x = -8; x <= 8; x += 2) add(0.1, 2.9, 0.12, x, 1.45, 6, M(0x2e3438, 0.4, 0.5));
+  const cove = new THREE.MeshBasicMaterial({ color: 0xffdfb2, fog: false });
+  add(15.2, 0.07, 0.12, 0, 3.41, -5.42, cove, false);
+  add(15.2, 0.07, 0.12, 0, 3.41, 5.42, cove, false);
+  add(0.12, 0.07, 11.0, -7.42, 3.41, 0, cove, false);
+  add(0.12, 0.07, 11.0, 7.42, 3.41, 0, cove, false);
+
+  /* the terrace: real deck and glass balustrade, so the sea sits behind something */
+  add(20, 0.26, 17, 0, -0.13, 14.5, stone);
+  add(20, 0.06, 0.12, 0, 0.03, 6.05, brass, false);
+  add(19.6, 1.05, 0.05, 0, 0.53, 22.6, rail, false);
+  add(19.8, 0.07, 0.15, 0, 1.09, 22.6, brass, false);
+  for (let x = -9.8; x <= 9.81; x += 3.266) add(0.07, 1.06, 0.07, x, 0.53, 22.6, M(0x9aa3a8, 0.35, 0.7));
+  add(6.4, 0.42, 0.95, -6.0, 0.21, 18.6, stone);              // low bench at the edge
+  add(0.95, 0.42, 6.4, 8.2, 0.21, 12.0, stone);
+  add(2.2, 0.06, 0.9, -6.0, 0.45, 18.6, M(0xf2ede3, 0.9), false);
+
+  /* living: everything stands on legs, which is what made the old room read as blocks */
+  add(5.6, 0.18, 3.6, -2.6, 0.09, 1.7, M(0x9c8b70, 1));
+  for (const [sx, sz] of [[-4.4, -0.4], [-0.6, -0.4], [-4.4, 0.7], [-0.6, 0.7]]) add(0.12, 0.2, 0.12, sx, 0.1, sz, legMat);
+  add(4.2, 0.32, 1.5, -2.5, 0.36, 0.15, fabric);
+  add(4.2, 0.6, 0.26, -2.5, 0.8, -0.5, fabric);
+  add(0.26, 0.48, 1.5, -4.5, 0.52, 0.15, fabric);
+  add(0.26, 0.48, 1.5, -0.5, 0.52, 0.15, fabric);
+  add(1.7, 0.16, 0.5, -3.55, 0.56, -0.28, fabric2);
+  add(1.7, 0.16, 0.5, -1.45, 0.56, -0.28, fabric2);
+  add(0.92, 0.3, 0.92, -5.7, 0.34, 2.7, fabric2);
+  add(0.92, 0.52, 0.2, -5.7, 0.68, 2.26, fabric2);
+  add(2.2, 0.07, 1.15, -2.5, 0.42, 2.6, wood);
+  for (const [sx, sz] of [[-3.4, 2.1], [-1.6, 2.1], [-3.4, 3.1], [-1.6, 3.1]]) add(0.07, 0.4, 0.07, sx, 0.2, sz, legMat);
+  add(0.34, 0.05, 0.26, -2.95, 0.48, 2.6, brass, false);
+  add(0.3, 0.14, 0.3, -2.2, 0.53, 2.55, M(0xdfd8c6, 0.9), false);
+
+  /* kitchen end */
+  add(3.6, 0.95, 1.2, 4.8, 0.48, -4.4, wood);
+  add(3.8, 0.08, 1.35, 4.8, 0.99, -4.4, M(0xf4f1ec, 0.25));
+  for (const sx of [3.9, 4.8, 5.7]) { add(0.4, 0.9, 0.4, sx, 0.45, -3.3, dark); add(0.5, 0.06, 0.5, sx, 0.93, -3.3, brass); }
+  add(1.2, 3.4, 0.8, 7.3, 1.7, -2.4, wood);
+  add(1.8, 3.3, 0.04, -6.6, 1.65, 5.85, sheer, false);
+  add(1.8, 3.3, 0.04, 6.6, 1.65, 5.85, sheer, false);
+
+  const lamp = new THREE.PointLight(0xffc88a, 24, 16, 1.7); lamp.position.set(INT_O.x - 3.0, INT_O.y + 2.9, INT_O.z - 0.8); interior.add(lamp);
+  const fill = new THREE.PointLight(0xd8e8f4, 14, 20, 1.6); fill.position.set(INT_O.x - 1, INT_O.y + 2.3, INT_O.z + 5.4); interior.add(fill);
+
+  /* the view: sky, sea and a sand strip, far enough back to sit behind the terrace */
+  const view = new THREE.Mesh(new THREE.PlaneGeometry(260, 26), new THREE.MeshBasicMaterial({ map: (() => {
+    const c = document.createElement('canvas'); c.width = 8; c.height = 256; const g = c.getContext('2d');
+    const gr = g.createLinearGradient(0, 0, 0, 256);
+    gr.addColorStop(0.00, '#cfe2ee'); gr.addColorStop(0.30, '#b8d3e4'); gr.addColorStop(0.62, '#a9c8dd');
+    gr.addColorStop(0.715, '#dfeaee'); gr.addColorStop(0.745, '#8fbac5'); gr.addColorStop(0.82, '#2f7f92');
+    gr.addColorStop(0.90, '#1d6076'); gr.addColorStop(1.00, '#d8c9a6');
+    g.fillStyle = gr; g.fillRect(0, 0, 8, 256); const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
   })(), fog: false }));
-  view.position.set(INT_O.x, INT_O.y + 3, INT_O.z + 20); view.rotation.y = Math.PI;
+  view.position.set(INT_O.x, INT_O.y + 11.2, INT_O.z + 60); view.rotation.y = Math.PI;
   interior.add(view);
+  // a warm bounce that lives inside the room only, so the shell reads warm instead of grey
+  const warm = new THREE.AmbientLight(0xffe3c0, 0.55); interior.add(warm);
   interior.visible = false;
   scene.add(interior);
 })();
@@ -1211,8 +1361,9 @@ function syncUi() {
   outsideBtn.style.display = mode === 'inside' ? 'block' : 'none';
   hintEl.style.display = (mode === 'aerial' || mode === 'street') ? 'block' : 'none';
   interior.visible = mode === 'inside';
-  hemi.intensity = mode === 'inside' ? 0.22 : pal.hemiIntensity;
+  hemi.intensity = mode === 'inside' ? 0.34 : pal.hemiIntensity;
   scene.environmentIntensity = mode === 'inside' ? 0.12 : 0.5;
+  fitFov();
 }
 function openVilla(v) {
   flight = buildFlight(v);
@@ -1355,8 +1506,9 @@ function updateCamera(dt) {
   } else if (mode === 'inside') {
     const t = FROZEN ? 0.3 : performance.now() * 0.00009;
     const ox = INT_O.x, oy = INT_O.y, oz = INT_O.z;
-    camera.position.set(ox + 6.4 + Math.sin(t) * 0.7, oy + 1.55, oz - 4.7);
-    camera.lookAt(ox - 3.2 + Math.sin(t * 1.3) * 1.0, oy + 1.5, oz + 4.2);
+    const wide = camera.aspect < 1;
+    camera.position.set(ox + 2.4 + Math.sin(t) * 0.5, oy + 1.44, oz + (wide ? 0.6 : 0.2));
+    camera.lookAt(ox - 1.2 + Math.sin(t * 1.3) * 0.6, oy + 1.28, oz + 14.0);
     camera.rotateY(yawOffset); camera.rotateX(pitchOffset);
     heroCard();
   } else if (mode === 'aerial') {
@@ -1419,7 +1571,8 @@ function animate() {
 
 function fitFov() {
   const a = window.innerWidth / window.innerHeight;
-  camera.fov = a < 1 ? 58 : 42;
+  const inside = (typeof mode !== 'undefined') && mode === 'inside';
+  camera.fov = inside ? (a < 1 ? 74 : 46) : (a < 1 ? 58 : 42);
   camera.aspect = a;
   camera.updateProjectionMatrix();
 }
