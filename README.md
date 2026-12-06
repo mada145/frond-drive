@@ -23,4 +23,8 @@ URL switches: `?cut=30` plays the 30-second pitch cut instead of the full flight
 
 ## Built from
 
-Publicly published information about Palm Jebel Ali: the Palm's 16-frond layout and crescent, the announced villa collections and construction progress. Geometry, villa design, landscaping and facilities are original concept work.
+Publicly published information about Palm Jebel Ali: the Palm's published trunk, 16 fronds and crescent (A-F confirmed as the first six fronds, 16 fronds confirmed; the lettering of the remaining fronds, including I and J, and which side carries which run, is this concept's reading by sequence, not read off a plan sheet), the announced villa collections and construction progress. Geometry, villa design, landscaping and facilities are original concept work.
+
+## Interaction and interior
+
+Tap or click any villa to open it, then "See inside". **The interior is a stand-in:** one living-room set, the same for every villa, with simple blocky furniture. It is not a villa interior from any real plan. Deep links: `?open=C-107`, `?open=C-107&inside=1`.
