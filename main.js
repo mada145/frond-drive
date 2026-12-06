@@ -10,6 +10,55 @@ const START_DUSK = q.get('dusk') === '1';
 const HUD = q.get('hud') !== '0';
 const FIXED_U = q.get('u') ? parseFloat(q.get('u')) : null;
 
+/* ------------------------------------------------------------------ i18n */
+const LANG = (q.get('lang') || 'en').toLowerCase().startsWith('ar') ? 'ar' : 'en';
+const AR = {
+  loading: 'جارٍ بناء الجزيرة',
+  kicker: 'تصوّر مستقل',
+  title: 'فروند درايف',
+  sub: 'بالم جبل علي · تجربة مبيعات من مستوى الشارع',
+  badge: 'نموذج تصوري',
+  note: 'ليست قائمة عقارية من نخيل',
+  disc: 'نموذج تصوري مبني على معلومات منشورة. لا صلة له بشركة نخيل أو دبي القابضة، ولم تُستخدم أي صور أو تصاميم أو علامات تابعة لنخيل.',
+  keys: '1 جوي · 2 الشارع · 3 القطعة · D نهار/غروب · W/S السرعة · اسحب للنظر',
+  frond: 'فرع',
+  plot: 'قطعة',
+  yourPlot: 'قطعتك · فرع',
+  illusBeach: 'قطعة توضيحية · مجموعة الشاطئ · 5 غرف نوم · نحو 7,500 قدم مربع',
+  illusCoral: 'قطعة توضيحية · مجموعة المرجان · 6 غرف نوم · نحو 11,500 قدم مربع',
+  docTitle: 'فروند درايف — تصوّر مستقل، بالم جبل علي'
+};
+const LBL = {
+  label: (f, p) => LANG === 'ar' ? `${AR.frond} ${f} \u00b7 ${AR.plot} ${p}` : `Frond ${f} \u00b7 Plot ${p}`,
+  your: (f) => LANG === 'ar' ? `${AR.yourPlot} ${f}` : `Your plot \u00b7 Frond ${f}`,
+  illus: (beach) => LANG === 'ar'
+    ? (beach ? AR.illusCoral : AR.illusBeach)
+    : `Illustrative plot \u00b7 ${beach ? 'Coral Collection \u00b7 6 bedrooms \u00b7 ~11,500 sq ft' : 'Beach Collection \u00b7 5 bedrooms \u00b7 ~7,500 sq ft'}`
+};
+function applyLang() {
+  if (LANG !== 'ar') return;
+  document.documentElement.lang = 'ar';
+  document.documentElement.dir = 'rtl';
+  document.title = AR.docTitle;
+  const set = (sel, txt) => { const el = document.querySelector(sel); if (el && txt) el.textContent = txt; };
+  set('#loading span', AR.loading);
+  set('#brand .kicker', AR.kicker);
+  set('#brand h1', AR.title);
+  set('#brand .sub', AR.sub);
+  set('#badge', AR.badge);
+  set('#plot .pnote', AR.note);
+  set('#foot .disc', AR.disc);
+  const keys = document.querySelector('#foot .keys');
+  if (keys) {
+    keys.textContent = AR.keys + ' · ';
+    const a = document.createElement('a');
+    a.href = '?lang=en';
+    a.textContent = 'English';
+    keys.appendChild(a);
+  }
+}
+applyLang();
+
 if (!HUD) document.getElementById('hud').style.display = 'none';
 
 /* -------------------------------------------------------------- renderer */
@@ -748,10 +797,8 @@ let orbitAngle = 0;
 
 const plotEl = document.querySelector('#plot .ptitle');
 const plotMeta = document.querySelector('#plot .pmeta');
-const heroLabel = 'Frond ' + flight.villa.frond + ' \u00b7 Plot ' + flight.villa.plot.split('-')[1];
-const heroMeta = flight.villa.beach
-  ? 'Illustrative plot \u00b7 Coral Collection \u00b7 6 bedrooms \u00b7 ~11,500 sq ft'
-  : 'Illustrative plot \u00b7 Beach Collection \u00b7 5 bedrooms \u00b7 ~7,500 sq ft';
+const heroLabel = LBL.label(flight.villa.frond, flight.villa.plot.split('-')[1]);
+const heroMeta = LBL.illus(flight.villa.beach);
 function heroCard() {
   if (!plotEl) return;
   plotEl.textContent = heroLabel;
@@ -847,7 +894,7 @@ function updateCamera(dt) {
     camera.rotateX(pitchOffset);
     if (inFlight && uL > 0.709 && plotEl) {
       if (!cardPersonal) { cardPersonal = true; revealCard(true); }
-      plotEl.textContent = 'Your plot \u00b7 Frond ' + flight.villa.frond;
+      plotEl.textContent = LBL.your(flight.villa.frond);
       plotMeta.textContent = heroMeta;
     } else {
       heroCard();
@@ -889,8 +936,8 @@ function updatePlotCard(p) {
     if (d < bestD) { bestD = d; best = v; }
   }
   if (best && plotEl && bestD < 140 * 140) {
-    plotEl.textContent = `Frond ${best.frond} · Plot ${best.plot.split('-')[1]}`;
-    plotMeta.textContent = `Illustrative plot · ${best.beach ? 'Coral Collection · 6 bedrooms · ~11,500 sq ft' : 'Beach Collection · 5 bedrooms · ~7,500 sq ft'}`;
+    plotEl.textContent = LBL.label(best.frond, best.plot.split('-')[1]);
+    plotMeta.textContent = LBL.illus(best.beach);
   }
 }
 
