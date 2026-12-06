@@ -209,7 +209,7 @@ const water = new THREE.Mesh(
         vec3 n = normalize(vec3(-hx * 0.55 * far, 1.0, -hz * 0.55 * far));
         vec3 V = normalize(cameraPosition - vWorld);
         float fres = pow(1.0 - max(dot(n, V), 0.0), 3.0);
-        vec3 base = mix(uDeep, uShallow, clamp(h0 * 0.5 + 0.5, 0.0, 1.0) * 0.65);
+        vec3 base = mix(uDeep, uShallow, clamp(h0 * 0.5 + 0.5, 0.0, 1.0) * 0.65 + 0.16);
         vec3 col = mix(base, uSky, fres * 0.72);
         vec3 Hv = normalize(normalize(uSunDir) + V);
         float spec = pow(max(dot(n, Hv), 0.0), 240.0);
@@ -446,19 +446,40 @@ const villaGeo = (() => {
     const win = new THREE.BoxGeometry(2.4, 2.3, 0.4); win.translate(x, 9.2, 5.0); parts.push(paint(win, 0x466a74));
   });
   const step = new THREE.BoxGeometry(5.6, 0.35, 2.2); step.translate(1.9, 0.18, 8.6); parts.push(paint(step, 0xd9cdb6));
+  // roof parapet around the main volume
+  const par = (w, d, x, z) => { const p = new THREE.BoxGeometry(w, 0.95, d); p.translate(x, 7.62, z); parts.push(paint(p, 0xe6dcc9)); };
+  par(17.6, 0.5, 0, 7.3); par(17.6, 0.5, 0, -7.3); par(0.5, 15.5, 8.55, 0); par(0.5, 15.5, -8.55, 0);
+  // pergola beams over the porch
+  for (let i = 0; i < 5; i++) {
+    const b = new THREE.BoxGeometry(10.4, 0.22, 0.42); b.translate(0, 5.6, 6.9 + i * 0.92); parts.push(paint(b, 0xcbb99f));
+  }
+  // garden wall along the street edge
+  const gw = new THREE.BoxGeometry(19, 1.15, 0.5); gw.translate(0, 0.58, 11.2); parts.push(paint(gw, 0xe8dcc6));
+  // roof plant block
+  const ac = new THREE.BoxGeometry(2.6, 1.5, 2.0); ac.translate(-4.2, 8.6, -3.0); parts.push(paint(ac, 0xd6cbb8));
   return mergeGeometries(parts, false);
 })();
 
 const palmGeo = (() => {
   const parts = [];
-  const trunkG = new THREE.CylinderGeometry(0.55, 0.95, 10.5, 6); trunkG.translate(0, 5.25, 0); parts.push(paint(trunkG, 0x8b6b48));
-  for (let i = 0; i < 7; i++) {
-    const leaf = new THREE.ConeGeometry(2.0, 8.0, 4);
-    leaf.translate(0, 4.0, 0);
-    leaf.rotateZ(-Math.PI / 2 + 0.42);
-    leaf.rotateY((Math.PI * 2 * i) / 7);
-    leaf.translate(0, 10.4, 0);
-    parts.push(paint(leaf, i % 2 ? 0x35743f : 0x2c6636));
+  const trunkG = new THREE.CylinderGeometry(0.5, 0.95, 10.5, 7); trunkG.translate(0, 5.25, 0); parts.push(paint(trunkG, 0x8b6b48));
+  const collar = new THREE.CylinderGeometry(0.78, 0.58, 0.9, 8); collar.translate(0, 10.3, 0); parts.push(paint(collar, 0x6f5537));
+  for (let i = 0; i < 13; i++) {
+    const len = 7.2 + ((i * 37) % 5) * 0.55;
+    const leaf = new THREE.ConeGeometry(1.7 + ((i * 13) % 3) * 0.25, len, 4);
+    leaf.translate(0, len / 2, 0);
+    leaf.rotateZ(-Math.PI / 2 + 0.30 + ((i * 29) % 7) * 0.055);
+    leaf.rotateY((Math.PI * 2 * i) / 13 + ((i * 17) % 5) * 0.07);
+    leaf.translate(0, 10.6, 0);
+    parts.push(paint(leaf, i % 3 === 0 ? 0x2a6132 : (i % 3 === 1 ? 0x35743f : 0x3d7f47)));
+  }
+  for (let i = 0; i < 5; i++) {
+    const leaf = new THREE.ConeGeometry(1.5, 6.2, 4);
+    leaf.translate(0, 3.1, 0);
+    leaf.rotateZ(-Math.PI / 2 + 0.85);
+    leaf.rotateY((Math.PI * 2 * i) / 5 + 0.4);
+    leaf.translate(0, 10.2, 0);
+    parts.push(paint(leaf, 0x2d6535));
   }
   return mergeGeometries(parts, false);
 })();
