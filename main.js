@@ -268,6 +268,36 @@ function stripPolygon(pts, widths) {
   return out;
 }
 
+function underwaterShelf(poly, topY, bottomY) {
+  // a shallow sloping shelf from the shoreline out and down, so the land never presents a hard
+  // vertical cut face to a camera that is diving toward it
+  const n = poly.length;
+  let cx = 0, cz = 0;
+  for (const p of poly) { cx += p.x; cz += p.y; }
+  cx /= n; cz /= n;
+  let rad = 0;
+  for (const p of poly) rad += Math.hypot(p.x - cx, p.y - cz);
+  rad /= n;
+  const grow = 1 + 26 / Math.max(rad, 40);
+  const pos = [];
+  const tri = (a, b, c) => { pos.push(a[0], a[1], a[2], b[0], b[1], b[2], c[0], c[1], c[2]); };
+  for (let i = 0; i < n; i++) {
+    const a = poly[i], b = poly[(i + 1) % n];
+    const at = [a.x, topY, a.y], bt = [b.x, topY, b.y];
+    const ao = [cx + (a.x - cx) * grow, bottomY, cz + (a.y - cz) * grow];
+    const bo = [cx + (b.x - cx) * grow, bottomY, cz + (b.y - cz) * grow];
+    tri(at, bt, bo); tri(at, bo, ao);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.computeVertexNormals();
+  const mesh = new THREE.Mesh(g, new THREE.MeshStandardMaterial({
+    color: 0xa89a7e, roughness: 1.0, metalness: 0.0, side: THREE.DoubleSide,
+  }));
+  mesh.receiveShadow = true;
+  return mesh;
+}
+
 function landMesh(pts, widths, height, color, bevel = 3.2) {
   const poly = stripPolygon(pts, widths);
   const shape = new THREE.Shape(poly.map(p => new THREE.Vector2(p.x, -p.y)));
@@ -280,6 +310,7 @@ function landMesh(pts, widths, height, color, bevel = 3.2) {
   const mat = new THREE.MeshStandardMaterial({ color, roughness: 0.93, metalness: 0.0, envMapIntensity: 0.35 });
   const m = new THREE.Mesh(geo, mat);
   m.castShadow = true; m.receiveShadow = true;
+  m.add(underwaterShelf(poly, height - 1.2, -26));
   return m;
 }
 
@@ -562,11 +593,20 @@ function mosque() {
 
 function retail() {
   const g = new THREE.Group();
-  const stone = new THREE.MeshStandardMaterial({ color: 0xefe6d5, roughness: 0.7 });
-  const glass = new THREE.MeshStandardMaterial({ color: 0x6d95a0, roughness: 0.4, metalness: 0.25, envMapIntensity: 0.8 });
+  const stone = new THREE.MeshStandardMaterial({ color: 0xd9cbb4, roughness: 0.78 });
+  const roofMat = new THREE.MeshStandardMaterial({ color: 0x8d8272, roughness: 0.92 });
+  const glass = new THREE.MeshStandardMaterial({ color: 0x4c6f7a, roughness: 0.45, metalness: 0.2, envMapIntensity: 0.6 });
   const body = new THREE.Mesh(new THREE.BoxGeometry(118, 12, 56), stone); body.position.y = 6; g.add(body);
-  const band = new THREE.Mesh(new THREE.BoxGeometry(119, 7, 57), glass); band.position.y = 4; g.add(band);
-  const roof = new THREE.Mesh(new THREE.BoxGeometry(126, 0.8, 62), stone); roof.position.y = 12.4; g.add(roof);
+  const band = new THREE.Mesh(new THREE.BoxGeometry(118.4, 6.4, 56.4), glass); band.position.y = 4.6; g.add(band);
+  const roof = new THREE.Mesh(new THREE.BoxGeometry(126, 1.1, 62), roofMat); roof.position.y = 12.3; g.add(roof);
+  const par = (w, d, x, z) => { const p = new THREE.Mesh(new THREE.BoxGeometry(w, 2.0, d), stone); p.position.set(x, 13.4, z); g.add(p); };
+  par(126, 1.2, 0, 30.4); par(126, 1.2, 0, -30.4); par(1.2, 62, 61.4, 0); par(1.2, 62, -61.4, 0);
+  const skylight = new THREE.Mesh(new THREE.BoxGeometry(78, 0.6, 14), glass); skylight.position.set(0, 12.95, 6); g.add(skylight);
+  for (let i = 0; i < 5; i++) {
+    const b = new THREE.Mesh(new THREE.BoxGeometry(9 + (i % 2) * 5, 2.6, 7), roofMat);
+    b.position.set(-38 + i * 19, 14.1, i % 2 ? 9 : -12);
+    g.add(b);
+  }
   g.traverse(o => { if (o.isMesh) { o.castShadow = true; o.receiveShadow = true; } });
   return g;
 }
@@ -761,7 +801,7 @@ let lastRoll = 0;
 const CUT30 = q.get('cut') === '30';
 const DUR_LONG = 55, DUR_SHORT = 30;
 // 4s establishing beat, then the dive and the return-home run, easing into the arrival
-const BEAT = 4, DIVE_END = 11;
+const BEAT = 4, DIVE_END = 8.5;
 const warp30 = (t) => {
   const uA = flight.uBeat, uJ = flight.uJoin;
   if (t <= BEAT) return uA * (t / BEAT);                      // four-second establishing beat
