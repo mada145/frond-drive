@@ -50,14 +50,15 @@
   #loading.gone{opacity:0;pointer-events:none}
   #foot .keys a{pointer-events:auto;color:rgba(246,241,231,.62);text-decoration:none;border-bottom:1px solid rgba(246,241,231,.26);padding-bottom:1px}  #foot .keys a:hover{color:var(--ivory)}
   [dir="rtl"] body{font-family:"Almarai","Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif}
-  #pick{position:fixed;top:26px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:7px;pointer-events:none;z-index:3}
-  #pick .pk-label{font-size:9.5px;letter-spacing:.22em;text-transform:uppercase;color:rgba(246,241,231,.5)}
-  #pick .pk-row{display:flex;gap:5px;flex-wrap:wrap;justify-content:center;max-width:min(520px,72vw);pointer-events:auto}
+  #pick{position:fixed;top:34px;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:8px;pointer-events:none;z-index:3}
+  #pick .pk-label{font-size:9px;letter-spacing:.24em;text-transform:uppercase;color:rgba(246,241,231,.72);background:rgba(6,14,18,.34);padding:3px 8px;border-radius:2px;backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px)}
+  #pick .pk-row{display:flex;flex-wrap:nowrap;gap:5px;justify-content:center;max-width:min(600px,64vw);overflow-x:auto;scrollbar-width:none;pointer-events:auto;padding:1px}
+  #pick .pk-row::-webkit-scrollbar{display:none}
   #pick button{pointer-events:auto;font:inherit;font-size:11px;letter-spacing:.04em;color:rgba(246,241,231,.82);background:rgba(6,14,18,.4);border:1px solid rgba(246,241,231,.2);border-radius:2px;padding:5px 9px;cursor:pointer;backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px)}
   #pick button:hover{border-color:rgba(246,241,231,.55);color:#fff}
   #pick button.on{border-color:var(--gold);color:var(--gold)}
   [dir="rtl"] #pick .pk-label{letter-spacing:0}
-  @media (max-width:760px){#pick{top:auto;bottom:auto;position:fixed;top:12px;max-width:92vw}#pick .pk-label{display:none}#pick button{font-size:10px;padding:4px 7px}}
+  @media (max-width:760px){#pick{position:absolute;top:104px;left:14px;right:14px;transform:none;align-items:stretch;gap:6px}#pick .pk-label{align-self:flex-start;font-size:8px}#pick .pk-row{max-width:none;justify-content:flex-start}#pick button{font-size:10px;padding:5px 9px;flex:0 0 auto}}
   [dir="rtl"] #hud *, [dir="rtl"] #loading span{letter-spacing:0 !important;word-spacing:0 !important;text-transform:none !important;font-kerning:normal;font-variant-ligatures:common-ligatures}
   [dir="rtl"] #brand{padding:11px 18px 13px}
   [dir="rtl"] #brand .kicker{font-size:11px;font-weight:700;color:var(--gold)}
