@@ -707,10 +707,10 @@ const frondLine = (() => {
   return { at, nearest, total };
 })();
 
-const flight = (() => {
+function buildFlight(villaSel) {
   // pick a plot near the frond base, where the spine road runs past the front doors
-  let v = villaXf.find(x => x.plot === 'C-112') || villaXf[10];
-  {
+  let v = villaSel || villaXf.find(x => x.plot === 'C-112') || villaXf[10];
+  if (!villaSel) {
     let best = null, bestS = 1e9;
     for (const c of villaXf) {
       if (c.frond !== 'C') continue;
@@ -794,7 +794,9 @@ const flight = (() => {
     });
     return 'OCC=' + occ.join(' ') + ' ROADS=' + roads.length + ' ' + roads.slice(0, 4).join(' ') + ' | V(' + v.x.toFixed(0) + ',' + v.z.toFixed(0) + ') sV=' + sV.toFixed(0);
   } };
-})();
+}
+const PLOT_Q = q.get('plot');
+let flight = buildFlight(PLOT_Q ? villaXf.find(x => x.plot === PLOT_Q) : null);
 
 /* --------------------------------------------------------------- interaction */
 let mode = ['flight', 'aerial', 'street', 'plot'].includes(VIEW) ? VIEW : 'flight';
@@ -840,14 +842,62 @@ let orbitAngle = 0;
 
 const plotEl = document.querySelector('#plot .ptitle');
 const plotMeta = document.querySelector('#plot .pmeta');
-const heroLabel = LBL.label(flight.villa.frond, flight.villa.plot.split('-')[1]);
-const heroMeta = LBL.illus(flight.villa.beach);
+let heroLabel = LBL.label(flight.villa.frond, flight.villa.plot.split('-')[1]);
+let heroMeta = LBL.illus(flight.villa.beach);
+function refreshHero() {
+  heroLabel = LBL.label(flight.villa.frond, flight.villa.plot.split('-')[1]);
+  heroMeta = LBL.illus(flight.villa.beach);
+}
 function heroCard() {
   if (!plotEl) return;
   plotEl.textContent = heroLabel;
   plotMeta.textContent = heroMeta;
 }
 heroCard();
+
+/* -------------------------------------------------------------- plot picker */
+const pickRow = document.querySelector('#pick .pk-row');
+const pickLabelEl = document.querySelector('#pick .pk-label');
+if (LANG === 'ar' && pickLabelEl) pickLabelEl.textContent = 'اختر قطعة';
+const PICK_PLOTS = (() => {
+  const cs = villaXf.filter(v => v.frond === 'C')
+    .sort((a, b) => parseInt(a.plot.split('-')[1], 10) - parseInt(b.plot.split('-')[1], 10));
+  const out = [];
+  const cur = cs.find(v => v.plot === flight.villa.plot);
+  if (cur) out.push(cur);
+  const step = Math.max(1, Math.round(cs.length / 8));
+  for (let i = 0; i < cs.length && out.length < 8; i += step) {
+    if (!out.some(o => o.plot === cs[i].plot)) out.push(cs[i]);
+  }
+  return out;
+})();
+function markPick() {
+  if (!pickRow) return;
+  for (const b of pickRow.children) b.classList.toggle('on', b.dataset.plot === flight.villa.plot);
+}
+function selectPlot(v) {
+  if (!v) return;
+  flight = buildFlight(v);
+  flightU = 0; flightT = 0; cardPersonal = false;
+  mode = 'flight';
+  refreshHero(); heroCard(); markPick();
+  const card = document.getElementById('plot');
+  if (card) card.classList.remove('personal');
+}
+if (pickRow) {
+  for (const v of PICK_PLOTS) {
+    const num = v.plot.split('-')[1];
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.dataset.plot = v.plot;
+    b.textContent = LANG === 'ar'
+      ? `${AR.plot} ${AR_DIGITS ? arNum(num) : num}`
+      : `Plot ${num}`;
+    b.addEventListener('click', () => selectPlot(v));
+    pickRow.appendChild(b);
+  }
+  markPick();
+}
 
 addEventListener('keydown', (e) => {
   if (e.key === '1') mode = 'aerial';
