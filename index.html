@@ -3,6 +3,18 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Almarai:wght@400;700;800&display=swap" rel="stylesheet">
+<script>
+  try {
+    var _p = new URLSearchParams(location.search);
+    if ((_p.get('lang') || '').toLowerCase().indexOf('ar') === 0) {
+      document.documentElement.lang = 'ar';
+      document.documentElement.dir = 'rtl';
+    }
+  } catch (e) {}
+</script>
 <title>Frond Drive — independent concept, Palm Jebel Ali</title>
 <style>
   :root{
@@ -24,8 +36,8 @@
   #brand .sub{font-size:12.5px;letter-spacing:.06em;color:rgba(246,241,231,.72);margin-top:9px}
   #badge{border:1px solid var(--line);border-radius:2px;padding:7px 11px;font-size:10px;letter-spacing:.18em;text-transform:uppercase;color:rgba(246,241,231,.8);backdrop-filter:blur(6px);background:rgba(9,20,25,.35)}
   #bottom{display:flex;justify-content:space-between;align-items:flex-end;gap:24px}
-  #plot{border-left:2px solid var(--gold);max-width:404px;padding:10px 16px 10px 14px;background:rgba(6,14,18,.38);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border-radius:3px;transition:opacity .9s ease, transform .9s ease}
-  #plot.personal{border-left-color:#f0d29a}
+  #plot{border-inline-start:2px solid var(--gold);max-width:404px;padding:10px 16px 10px 14px;background:rgba(6,14,18,.38);backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);border-radius:3px;transition:opacity .9s ease, transform .9s ease}
+  #plot.personal{border-inline-start-color:#f0d29a}
   #plot.personal .ptitle{letter-spacing:.01em}
   #plot .ptitle{font-family:Georgia,serif;font-size:20px;line-height:1.15}
   #plot .pmeta{font-size:12px;color:rgba(246,241,231,.75);margin-top:5px;letter-spacing:.03em}
@@ -36,6 +48,26 @@
   #loading{position:fixed;inset:0;display:grid;place-items:center;background:#0b1418;z-index:9;transition:opacity .5s ease}
   #loading span{font-size:11px;letter-spacing:.3em;text-transform:uppercase;color:rgba(246,241,231,.6)}
   #loading.gone{opacity:0;pointer-events:none}
+  #foot .keys a{pointer-events:auto;color:rgba(246,241,231,.62);text-decoration:none;border-bottom:1px solid rgba(246,241,231,.26);padding-bottom:1px}
+  #foot .keys a:hover{color:var(--ivory)}
+  [dir="rtl"] body{font-family:"Almarai","Segoe UI",Tahoma,"Noto Naskh Arabic",sans-serif}
+  [dir="rtl"] #hud *, [dir="rtl"] #loading span{letter-spacing:normal !important;text-transform:none !important}
+  [dir="rtl"] #brand{padding:11px 18px 13px}
+  [dir="rtl"] #brand .kicker{font-size:11px;font-weight:700;color:var(--gold)}
+  [dir="rtl"] #brand h1{font-family:"Almarai",Tahoma,sans-serif;font-weight:800;font-size:30px;line-height:1.15}
+  [dir="rtl"] #brand .sub{font-size:13px}
+  [dir="rtl"] #badge{font-size:11px}
+  [dir="rtl"] #plot .ptitle{font-family:"Almarai",Tahoma,sans-serif;font-weight:700;font-size:19px;line-height:1.35}
+  [dir="rtl"] #plot .pmeta{font-size:12.5px;line-height:1.55}
+  [dir="rtl"] #plot .pnote{font-size:11px}
+  [dir="rtl"] #foot .disc{font-size:11px;line-height:1.7}
+  [dir="rtl"] #foot .keys{font-size:11px}
+  @media (max-width:760px){
+    [dir="rtl"] #brand h1{font-size:24px}
+    [dir="rtl"] #plot .ptitle{font-size:16px}
+    [dir="rtl"] #plot .pmeta{font-size:11px}
+    [dir="rtl"] #foot .disc{font-size:9.5px}
+  }
   @media (max-width:760px){
     #hud{padding:16px 14px 18px}
     #brand h1{font-size:22px}
@@ -43,7 +75,7 @@
     #brand .kicker{font-size:9px;margin-bottom:6px}
     #badge{display:none}
     #bottom{flex-direction:column;align-items:stretch;gap:10px}
-    #plot{border-left-width:2px;padding:10px 12px;background:rgba(6,14,18,.42);backdrop-filter:blur(7px);border-radius:3px;max-width:none}
+    #plot{border-inline-start-width:2px;padding:10px 12px;background:rgba(6,14,18,.42);backdrop-filter:blur(7px);border-radius:3px;max-width:none}
     #plot .ptitle{font-size:15px}
     #plot .pmeta{font-size:10.5px;margin-top:4px}
     #plot .pnote{font-size:8.5px;margin-top:5px}
@@ -75,7 +107,7 @@
     </div>
     <div id="foot">
       <div class="disc">Concept prototype built from public information. Not affiliated with Nakheel or Dubai Holding. No Nakheel imagery, renders or marks used.</div>
-      <div class="keys">1 aerial &middot; 2 street &middot; 3 plot &middot; D day/dusk &middot; W/S speed &middot; drag to look</div>
+      <div class="keys">1 aerial &middot; 2 street &middot; 3 plot &middot; D day/dusk &middot; W/S speed &middot; drag to look &middot; <a href="?lang=ar">العربية</a></div>
     </div>
   </div>
 </div>
