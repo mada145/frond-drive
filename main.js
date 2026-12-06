@@ -862,13 +862,7 @@ function instanced(geo, mat, list, y, { shadow = true } = {}) {
   const dm = new THREE.MeshStandardMaterial({ color: 0xe8e2d2, roughness: 0.8 });
   scene.add(instanced(dg, dm, dashXf, LAND_H - 0.25 + 0.09, { shadow: false }));
 }
-{
-  const groups = [[], [], []];
-  palmXf.forEach((pm, i) => groups[(Math.abs(Math.floor(pm.x * 3.1 + pm.z * 1.7)) % 5) < 2 ? 0 : ((Math.abs(Math.floor(pm.x + pm.z * 2.3)) % 2) ? 1 : 2)].push(pm));
-  scene.add(instanced(palmGeo, palmMat, groups[0], LAND_H - 0.25));
-  scene.add(instanced(palmGeoTall, palmMat, groups[1], LAND_H - 0.25));
-  scene.add(instanced(palmGeoShort, palmMat, groups[2], LAND_H - 0.25));
-}
+// no palms: the crown geometry never read as a date palm at street distance, and a bad tree is worse than none
 scene.add(instanced(treeGeo, treeMat, treeXf, LAND_H - 0.25));
 
 // pools
@@ -1321,6 +1315,9 @@ const interior = new THREE.Group();
   add(3.8, 0.08, 1.35, 4.8, 0.99, -4.4, M(0xf4f1ec, 0.25));
   for (const sx of [3.9, 4.8, 5.7]) { add(0.4, 0.9, 0.4, sx, 0.45, -3.3, dark); add(0.5, 0.06, 0.5, sx, 0.93, -3.3, brass); }
   add(1.2, 3.4, 0.8, 7.3, 1.7, -2.4, wood);
+  add(1.5, 0.09, 0.52, 1.0, 0.44, 4.0, wood);
+  for (const [sx, sz] of [[0.35, 3.8], [1.65, 3.8], [0.35, 4.2], [1.65, 4.2]]) add(0.07, 0.42, 0.07, sx, 0.21, sz, legMat);
+  add(0.42, 0.12, 0.42, 1.05, 0.55, 4.0, M(0x8c9a8e, 0.6), false);
   add(1.8, 3.3, 0.04, -6.6, 1.65, 5.85, sheer, false);
   add(1.8, 3.3, 0.04, 6.6, 1.65, 5.85, sheer, false);
 
@@ -1507,8 +1504,8 @@ function updateCamera(dt) {
     const t = FROZEN ? 0.3 : performance.now() * 0.00009;
     const ox = INT_O.x, oy = INT_O.y, oz = INT_O.z;
     const wide = camera.aspect < 1;
-    camera.position.set(ox + 2.4 + Math.sin(t) * 0.5, oy + 1.44, oz + (wide ? 0.6 : 0.2));
-    camera.lookAt(ox - 1.2 + Math.sin(t * 1.3) * 0.6, oy + 1.28, oz + 14.0);
+    camera.position.set(ox + 1.0 + Math.sin(t) * 0.35, oy + 1.52, oz + 2.0);
+    camera.lookAt(ox + 1.0 + Math.sin(t * 1.3) * 0.4, oy + 0.85, oz + 6.0);
     camera.rotateY(yawOffset); camera.rotateX(pitchOffset);
     heroCard();
   } else if (mode === 'aerial') {
