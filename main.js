@@ -1348,7 +1348,7 @@ const uiBtn = (id, text, css) => {
   b.style.cssText = 'position:fixed;z-index:30;min-height:44px;min-width:44px;padding:10px 18px;border-radius:999px;border:1px solid rgba(255,214,150,.8);background:rgba(8,18,24,.82);color:#f6f1e7;font:600 14px Helvetica,Arial,sans-serif;letter-spacing:.04em;cursor:pointer;display:none;' + css;
   return b;
 };
-const BTN_POS = innerWidth < 700 ? 'right:14px;bottom:236px;' : (LANG === 'ar' ? 'left:20px;top:68px;' : 'right:20px;top:68px;');  // RTL puts the brand panel on the right
+const BTN_POS = innerWidth < 700 ? 'right:14px;top:196px;' : (LANG === 'ar' ? 'left:20px;top:68px;' : 'right:20px;top:68px;');  // RTL puts the brand panel on the right
 const insideBtn = uiBtn('btn-inside', LANG === 'ar' ? 'شاهد الداخل' : 'See inside', BTN_POS);
 const outsideBtn = uiBtn('btn-outside', LANG === 'ar' ? 'العودة إلى الخارج' : 'Back outside', BTN_POS);
 const hintEl = uiBtn('hint-tap', LANG === 'ar' ? 'المس أي فيلا لفتحها' : 'Tap any villa to open it', 'left:50%;transform:translateX(-50%);top:104px;pointer-events:none;background:rgba(8,18,24,.55);border-color:rgba(255,255,255,.25);font-weight:500;');
@@ -1504,8 +1504,8 @@ function updateCamera(dt) {
     const t = FROZEN ? 0.3 : performance.now() * 0.00009;
     const ox = INT_O.x, oy = INT_O.y, oz = INT_O.z;
     const wide = camera.aspect < 1;
-    camera.position.set(ox + 1.0 + Math.sin(t) * 0.35, oy + 1.52, oz + 2.0);
-    camera.lookAt(ox + 1.0 + Math.sin(t * 1.3) * 0.4, oy + 0.85, oz + 6.0);
+    camera.position.set(ox - 4.2 + Math.sin(t) * 0.35, oy + 1.45, oz + 0.4);
+    camera.lookAt(ox + 4.0 + Math.sin(t * 1.3) * 0.4, oy + 0.70, oz + 6.0);
     camera.rotateY(yawOffset); camera.rotateX(pitchOffset);
     heroCard();
   } else if (mode === 'aerial') {
